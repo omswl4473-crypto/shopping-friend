@@ -10,7 +10,7 @@
   "price": null,
   "official_price": null,
   "verified": false,
-  "product_url": "https://m.booking.naver.com/booking/3/bizes/255151/",
+  "product_url": "https://www.yeogi.com/domestic-accommodations/87629",
   "image": "images/stay-allroundone-yeogi.jpg",
   "image_url": "https://image.withstatic.com/property/2025/08/28/5f/5f3b3d2d4e6e4cd5b7a7bc2e2a635b77.png",
   "ad": "광고",
@@ -23,15 +23,8 @@
    }
   ],
   "guess": true,
-  "price_text": "1박 17만~60만원",
+  "price_text": null,
   "platforms": [
-   {
-    "name": "네이버 예약",
-    "url": "https://m.booking.naver.com/booking/3/bizes/255151/",
-    "price": "1박 17만~60만원",
-    "note": "숙소 공식 예약 창구. 이 페이지는 제 쪽 브라우저에서 열리지 않아 직접 확인하지 못함. 가격대는 맘맘(mom-mom.net)에 실린 네이버 예약 요금(날짜·객실별). 자쿠지·바비큐 각 2만원 별도",
-    "unverified": true
-   },
    {
     "name": "여기어때",
     "url": "https://www.yeogi.com/domestic-accommodations/87629",
