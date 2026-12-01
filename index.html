@@ -332,6 +332,7 @@ function imgBox(i, src, fallback) {
 }
 function verifyTag(i) {
   if (i.verified) return `<span class="tag ok">공식 확인</span>`;
+  if (i.guess) return `<span class="tag warn" title="게시물에 이름이 없어 추정한 곳">추정 · 확정 아님</span>`;
   if ((i.other_sources || []).length) return `<span class="tag other">타사 확인</span>`;
   return `<span class="tag">미확인</span>`;
 }
