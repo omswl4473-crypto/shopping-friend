@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-share="1">
+<html lang="ko" data-share="1" data-list="friend">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
@@ -114,9 +114,25 @@
   .now.range { font-size:15px; }
   .plats { background:#f6f5f2; border-radius:8px; padding:6px 8px; display:grid; gap:4px; font-size:12px; }
   .plats-h { color:var(--mute); font-size:11px; }
-  .plat { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 6px; }
-  .plat a, .plat span { font-weight:700; }
+  .plat { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; }
+  .plat > span { font-weight:700; }
   .plat b { font-weight:700; color:var(--ink); }
+  .plat b.none { font-weight:400; color:var(--mute); }
+  /* 누르면 새 창으로 열리는 링크: 테두리 있는 버튼 + ↗ */
+  .lbtns { display:flex; flex-wrap:wrap; gap:6px; }
+  .lbtn { display:inline-flex; align-items:center; gap:3px; font-size:12px; font-weight:600; padding:5px 10px; border:1px solid var(--line); border-radius:20px; background:#fff; color:var(--ink); text-decoration:none; cursor:pointer; transition:background .15s, border-color .15s; }
+  .lbtn i { font-style:normal; font-size:11px; color:var(--mute); }
+  .lbtn:hover, .lbtn:active { background:#f1efe9; border-color:#cfcac0; }
+  .lbtn.main { background:var(--ink); border-color:var(--ink); color:#fff; }
+  .lbtn.main i { color:#cfcdc7; }
+  .lbtn.main:hover, .lbtn.main:active { background:#3a3a37; }
+  .plat .lbtn { padding:3px 9px; font-size:12px; }
+  .row.foot { margin-top:2px; }
+  .imglink { position:relative; display:block; border-radius:8px; }
+  .imglink .imghint { position:absolute; right:8px; bottom:8px; font-size:11px; font-weight:700; background:rgba(29,29,27,.78); color:#fff; padding:3px 8px; border-radius:20px; pointer-events:none; }
+  .imglink:hover .thumb { filter:brightness(.94); }
+  .btn.del { color:var(--mute); font-size:12px; text-decoration:none; }
+  .btn.del:hover { color:var(--accent); }
   .plat-x { font-style:normal; font-size:10px; font-weight:700; color:#8a5a00; background:#fdecc8; border-radius:10px; padding:1px 6px; }
   .plat small { flex-basis:100%; color:var(--mute); font-size:11px; overflow-wrap:anywhere; }
   .src { font-size:12px; padding:2px 8px; border-radius:20px; background:#f1efe9; color:var(--ink); }
@@ -348,6 +364,21 @@ function availLine(i) {
   if (notAvail(i)) return `<div class="avail"><span class="tag na">${naLabel(i)}</span> ${esc(naDetail(i))}</div>`;
   return "";
 }
+/* 누르면 새 창으로 열리는 링크는 모두 버튼 모양 + ↗ 표시 */
+const productLabel = i => (i.platforms || []).length ? "예약 페이지" : "상품 보러가기";
+function linkButtons(i) {
+  const b = [];
+  if (i.product_url) b.push(`<a class="lbtn main" href="${esc(i.product_url)}" target="_blank" rel="noopener">${productLabel(i)} <i>↗</i></a>`);
+  if (i.source_url) b.push(`<a class="lbtn" href="${esc(i.source_url)}" target="_blank" rel="noopener">원본 게시물 <i>↗</i></a>`);
+  (i.other_sources || []).filter(o => o && o.url).forEach(o =>
+    b.push(`<a class="lbtn" href="${esc(o.url)}" target="_blank" rel="noopener" title="${esc(o.note || "")}">${esc(o.name || "다른 판매처")} <i>↗</i></a>`));
+  return b.length ? `<div class="lbtns">${b.join("")}</div>` : "";
+}
+/* 공유 페이지에서 삭제: 텔레그램 봇 대화창을 '삭제 요청' 문장이 미리 적힌 채로 연다. 보내기만 누르면 된다.
+   봇은 허락된 사람(본인·서지윤)의 메시지만 받고, 텔레그램 Claude가 보낸 사람이 그 목록 주인인지 확인한 뒤 휴지통에 넣는다. */
+const SHARE_LIST = document.documentElement.dataset.list || "";
+const TG_BOT = "shopping_20261126_bot";
+const tgDeleteUrl = i => `https://t.me/${TG_BOT}?text=${encodeURIComponent(`삭제 [${SHARE_LIST}:${key(i)}] ${i.name || ""}`)}`;
 function otherLinks(i) {
   return (i.other_sources || []).filter(o => o && o.url)
     .map(o => ` · <a href="${esc(o.url)}" target="_blank" rel="noopener" title="${esc(o.note || "")}">${esc(o.name || "다른 판매처")}</a>`).join("");
@@ -381,9 +412,10 @@ function priceBlock(i, qty = 1) {
 function platformBlock(i) {
   const ps = (i.platforms || []).filter(p => p && p.name);
   if (!ps.length) return "";
-  return `<div class="plats"><div class="plats-h">판매 플랫폼 ${ps.length}곳</div>${ps.map(p => `
-    <div class="plat">${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.name)}</a>` : `<span>${esc(p.name)}</span>`}
-      <b>${p.price ? esc(p.price) : "가격 미표시"}</b>${p.unverified ? `<em class="plat-x">직접 확인 못함</em>` : ""}${p.note ? `<small>${esc(p.note)}</small>` : ""}</div>`).join("")}</div>`;
+  // 플랫폼 이름(누르면 열림)과 가격만 간단히. 자세한 메모(note)는 마우스를 올리면 보인다.
+  return `<div class="plats"><div class="plats-h">판매 플랫폼</div>${ps.map(p => `
+    <div class="plat" title="${esc(p.note || "")}">${p.url ? `<a class="lbtn" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.name)} <i>↗</i></a>` : `<span>${esc(p.name)}</span>`}
+      <b class="${p.price ? "" : "none"}">${p.price ? esc(p.price) : "미표시"}</b>${p.unverified ? `<em class="plat-x">직접 확인 못함</em>` : ""}</div>`).join("")}</div>`;
 }
 function metaLine(i) {
   if (!i.sale_label && !i.price_checked) return "";
@@ -442,7 +474,7 @@ function card(i) {
     : `<button class="btn" data-act="edit" data-id="${esc(key(i))}">구매 확정하기</button>`;
   return `
     <div class="card${t ? " trashed" : p ? " picked" : ""}">
-      ${imgBox(i, i.image, i.image_url)}
+      ${i.product_url ? `<a class="imglink" href="${esc(i.product_url)}" target="_blank" rel="noopener" title="${esc(productLabel(i))}">${imgBox(i, i.image, i.image_url)}<span class="imghint">${productLabel(i)} ↗</span></a>` : imgBox(i, i.image, i.image_url)}
       <div class="brandrow"><div class="brand">${esc(i.brand)} · ${esc(influencersOf(i).join(", ") || (i.source_url ? "출처 미상" : "직접 추가"))}</div>${adTag(i)}</div>
       <div class="name">${esc(i.name)}</div>
       ${sourceChips(i)}
@@ -456,9 +488,10 @@ function card(i) {
       </div>
       ${pick}
       ${i.note ? `<div class="note">${esc(i.note)}</div>` : ""}
-      <div class="row"><span class="note">${esc(String(i.added || "").slice(0,10))}</span>
-        <span>${i.source_url ? `<a href="${esc(i.source_url)}" target="_blank" rel="noopener">원본 게시물</a>` : ""}${i.product_url ? `${i.source_url ? " · " : ""}<a href="${esc(i.product_url)}" target="_blank" rel="noopener">상품 페이지</a>` : ""}${otherLinks(i)}</span></div>
-      ${t || READONLY ? "" : `<div class="row"><span></span><button class="btn ghost" data-act="delete" data-id="${esc(key(i))}">삭제</button></div>`}
+      ${linkButtons(i)}
+      <div class="row foot"><span class="note">${esc(String(i.added || "").slice(0,10))} 추가</span>
+        ${t ? "" : READONLY ? (SHARE_LIST ? `<a class="btn ghost del" href="${esc(tgDeleteUrl(i))}" target="_blank" rel="noopener" data-act="tgdel">삭제</a>` : "")
+          : `<button class="btn ghost del" data-act="delete" data-id="${esc(key(i))}">삭제</button>`}</div>
     </div>`;
 }
 function cartItem(i) {
@@ -474,7 +507,7 @@ function cartItem(i) {
         ${metaLine(i)}
         ${p.memo ? `<div class="note">메모: ${esc(p.memo)}</div>` : ""}
         <div class="row">
-          <span>${i.product_url ? `<a href="${esc(i.product_url)}" target="_blank" rel="noopener">상품 페이지</a>` : ""}${otherLinks(i)}</span>
+          <span>${i.product_url ? `<a class="lbtn main" href="${esc(i.product_url)}" target="_blank" rel="noopener">${productLabel(i)} <i>↗</i></a>` : ""}</span>
           ${editing === key(i) ? "" : `<button class="btn ghost" data-act="edit" data-id="${esc(key(i))}">변경 / 취소</button>`}
         </div>
       </div>
@@ -594,6 +627,7 @@ document.addEventListener("click", async e => {
   if (v) { view = v.dataset.view; curBrand = ""; editing = null; render(); window.scrollTo(0, 0); return; }
   const act = e.target.closest("[data-act]");
   if (!act) return;
+  if (act.dataset.act === "tgdel") { toast("텔레그램이 열리면 보내기를 눌러 주세요. 10분 안에 목록에서 빠져요"); return; }
   if (act.dataset.act === "edit") { editing = act.dataset.id; render(); return; }
   if (act.dataset.act === "close") { editing = null; render(); return; }
   if (act.dataset.act === "delete") {
