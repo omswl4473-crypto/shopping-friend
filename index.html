@@ -117,6 +117,7 @@
   .plat { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 6px; }
   .plat a, .plat span { font-weight:700; }
   .plat b { font-weight:700; color:var(--ink); }
+  .plat-x { font-style:normal; font-size:10px; font-weight:700; color:#8a5a00; background:#fdecc8; border-radius:10px; padding:1px 6px; }
   .plat small { flex-basis:100%; color:var(--mute); font-size:11px; overflow-wrap:anywhere; }
   .src { font-size:12px; padding:2px 8px; border-radius:20px; background:#f1efe9; color:var(--ink); }
   .src b { color:#ff6a00; font-weight:800; margin-left:2px; }
@@ -382,7 +383,7 @@ function platformBlock(i) {
   if (!ps.length) return "";
   return `<div class="plats"><div class="plats-h">판매 플랫폼 ${ps.length}곳</div>${ps.map(p => `
     <div class="plat">${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.name)}</a>` : `<span>${esc(p.name)}</span>`}
-      <b>${p.price ? esc(p.price) : "가격 미표시"}</b>${p.note ? `<small>${esc(p.note)}</small>` : ""}</div>`).join("")}</div>`;
+      <b>${p.price ? esc(p.price) : "가격 미표시"}</b>${p.unverified ? `<em class="plat-x">직접 확인 못함</em>` : ""}${p.note ? `<small>${esc(p.note)}</small>` : ""}</div>`).join("")}</div>`;
 }
 function metaLine(i) {
   if (!i.sale_label && !i.price_checked) return "";
