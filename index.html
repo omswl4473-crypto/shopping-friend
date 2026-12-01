@@ -112,6 +112,13 @@
   .adtag.unk { background:#fff; color:var(--mute); border:1px dashed #ccc; font-weight:600; }
   .srcs { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; }
   .now.range { font-size:15px; }
+  .lowest { font-size:12px; background:#e9f5ec; color:#1d6b2c; border-radius:8px; padding:5px 8px; overflow-wrap:anywhere; }
+  .lowest b { font-size:14px; }
+  .lowest a { color:#1d6b2c; font-weight:700; }
+  .lw-tag { font-size:10px; font-weight:800; background:#1d6b2c; color:#fff; border-radius:10px; padding:1px 6px; vertical-align:1px; }
+  .lw-save { font-weight:700; color:var(--accent); }
+  .plat.low b { color:#1d6b2c; }
+  .plat-low { font-style:normal; font-size:10px; font-weight:800; color:#fff; background:#1d6b2c; border-radius:10px; padding:1px 6px; }
   .plats { background:#f6f5f2; border-radius:8px; padding:6px 8px; display:grid; gap:4px; font-size:12px; }
   .plats-h { color:var(--mute); font-size:11px; }
   .plat { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; }
@@ -365,7 +372,8 @@ function availLine(i) {
   return "";
 }
 /* 누르면 새 창으로 열리는 링크는 모두 버튼 모양 + ↗ 표시 */
-const productLabel = i => (i.platforms || []).length ? "예약 페이지" : "상품 보러가기";
+const isStay = i => i.brand === "숙소" || !!i.price_text;
+const productLabel = i => isStay(i) ? "예약 페이지" : "상품 보러가기";
 function linkButtons(i) {
   const b = [];
   if (i.product_url) b.push(`<a class="lbtn main" href="${esc(i.product_url)}" target="_blank" rel="noopener">${productLabel(i)} <i>↗</i></a>`);
@@ -409,13 +417,41 @@ function priceBlock(i, qty = 1) {
     </div>`;
 }
 /* 숙소 등: 어느 예약 플랫폼에서 파는지와 가격대 (platforms: [{name, url, price, note}]) */
+/* ---------- 최저가 ----------
+   platforms: [{name, url, price, checked}] — price가 숫자면(또는 "32,900원" 같은 글자) 최저가 비교에 쓴다.
+   공홈 현재가(now)도 후보에 넣는다. 숙소처럼 "1박 17만~"인 글자 가격은 비교하지 않는다. */
+const platNum = p => num(p.price) ? p.price : (/^\s*[\d,]+\s*원?\s*$/.test(String(p.price ?? "")) ? Number(String(p.price).replace(/[^\d]/g, "")) : null);
+function priceCands(i) {
+  const c = (i.platforms || []).filter(p => p && p.name && platNum(p) > 0).map(p => ({ name: p.name, url: p.url, price: platNum(p) }));
+  if (c.length && num(now(i)) && !c.some(x => x.price === now(i) && /공홈|공식/.test(x.name)))
+    c.push({ name: i.brand ? `${i.brand} 공홈` : "공홈", url: i.product_url, price: now(i), official: true });
+  return c;
+}
+function lowest(i) {
+  const c = priceCands(i);
+  return c.length >= 2 ? c.reduce((a, b) => b.price < a.price ? b : a) : null;
+}
+// 정렬·가격대 필터에 쓰는 값: 최저가가 있으면 최저가, 없으면 현재가
+const bestPrice = i => { const l = lowest(i); return l ? Math.min(l.price, num(now(i)) ? now(i) : Infinity) : now(i); };
+function lowestLine(i) {
+  const l = lowest(i);
+  if (!l) return "";
+  const n = num(now(i)) ? now(i) : null, save = n && n > l.price ? n - l.price : 0;
+  return `<div class="lowest"><span class="lw-tag">최저가</span> <b>${won(l.price)}</b> · ${l.url ? `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)} ↗</a>` : esc(l.name)}${save ? ` <span class="lw-save">${save.toLocaleString("ko-KR")}원 더 쌈</span>` : ""}</div>`;
+}
 function platformBlock(i) {
   const ps = (i.platforms || []).filter(p => p && p.name);
   if (!ps.length) return "";
-  // 플랫폼 이름(누르면 열림)과 가격만 간단히. 자세한 메모(note)는 마우스를 올리면 보인다.
-  return `<div class="plats"><div class="plats-h">판매 플랫폼</div>${ps.map(p => `
-    <div class="plat" title="${esc(p.note || "")}">${p.url ? `<a class="lbtn" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.name)} <i>↗</i></a>` : `<span>${esc(p.name)}</span>`}
-      <b class="${p.price ? "" : "none"}">${p.price ? esc(p.price) : "미표시"}</b>${p.unverified ? `<em class="plat-x">직접 확인 못함</em>` : ""}</div>`).join("")}</div>`;
+  const l = lowest(i);
+  // 플랫폼 이름(누르면 열림)과 가격만 간단히. 가장 싼 곳에 '최저' 표시. 자세한 메모(note)는 마우스를 올리면 보인다.
+  const rows = ps.map(p => ({ p, n: platNum(p) }));
+  // 공홈 가격도 같은 줄에 넣어 비교가 보이게 한다
+  const off = priceCands(i).find(x => x.official);
+  if (off) rows.push({ p: { name: off.name, url: off.url }, n: off.price });
+  rows.sort((a, b) => (a.n ?? Infinity) - (b.n ?? Infinity));
+  return `<div class="plats"><div class="plats-h">판매 플랫폼</div>${rows.map(({ p, n }) => `
+    <div class="plat${l && n === l.price && p.name === l.name ? " low" : ""}" title="${esc(p.note || "")}">${p.url ? `<a class="lbtn" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.name)} <i>↗</i></a>` : `<span>${esc(p.name)}</span>`}
+      <b class="${p.price ? "" : "none"}">${n ? won(n) : p.price ? esc(p.price) : "미표시"}</b>${l && n === l.price && p.name === l.name ? `<em class="plat-low">최저</em>` : ""}${p.unverified ? `<em class="plat-x">직접 확인 못함</em>` : ""}</div>`).join("")}</div>`;
 }
 function metaLine(i) {
   if (!i.sale_label && !i.price_checked) return "";
@@ -479,6 +515,7 @@ function card(i) {
       <div class="name">${esc(i.name)}</div>
       ${sourceChips(i)}
       ${priceBlock(i)}
+      ${lowestLine(i)}
       ${metaLine(i)}
       ${platformBlock(i)}
       ${availLine(i)}
@@ -522,7 +559,7 @@ function render() {
   const pf = $("pricef").value;
   const priceOk = i => {
     if (!pf) return true;
-    const p = now(i);
+    const p = bestPrice(i);
     if (pf === "none") return !num(p);
     if (!num(p)) return false;
     const [lo, hi] = pf.split("-").map(x => x === "" ? Infinity : Number(x));
@@ -548,10 +585,10 @@ function render() {
     .map(([v, label, n]) => `<button class="tab${v === curBrand ? " on" : ""}" data-brand="${esc(v)}">${esc(label)}<b>${n}</b></button>`).join("");
 
   let list = base.filter(i => !curBrand || brandOf(i) === curBrand);
-  const price = i => num(now(i)) ? now(i) : Infinity;
+  const price = i => num(bestPrice(i)) && bestPrice(i) !== Infinity ? bestPrice(i) : Infinity;
   list.sort((x, y) =>
     s === "pl" ? price(x) - price(y) :
-    s === "ph" ? (num(now(y)) ? now(y) : -1) - (num(now(x)) ? now(x) : -1) :
+    s === "ph" ? (price(y) === Infinity ? -1 : price(y)) - (price(x) === Infinity ? -1 : price(x)) :
     s === "name" ? String(x.name).localeCompare(String(y.name), "ko") :
     String(y.added).localeCompare(String(x.added)));
   $("count").textContent = list.length + "개";
