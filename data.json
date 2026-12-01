@@ -11,8 +11,8 @@
   "official_price": null,
   "verified": false,
   "product_url": "https://m.booking.naver.com/booking/3/bizes/255151/",
-  "image": null,
-  "image_url": null,
+  "image": "images/stay-allroundone-yeogi.jpg",
+  "image_url": "https://image.withstatic.com/property/2025/08/28/5f/5f3b3d2d4e6e4cd5b7a7bc2e2a635b77.png",
   "ad": "광고",
   "ad_evidence": "릴스 영상 화면 왼쪽 위에 [광고] 표시",
   "note": "릴스에는 숙소 이름이 없고(댓글로 '홍천'을 남기면 DM으로 알려주는 방식) 영상과 예약 사이트를 비교해 찾음. 맞는 근거: 영상 항공샷의 둥근 독채 배치, 트립닷컴의 '실내 히노끼탕' 객실과 '체크인 14시', 여기어때의 편백나무탕·크리스마스트리 후기. 주소: 강원 홍천군 서면 굴업솔골길 117. 독채 8개(1~6라운드 올라운드원, 7·8라운드 올라운드원 벨라). 반려견은 1·2라운드만 10kg 이하 2마리까지(벨라는 반려동물 불가). 야놀자는 매거진 소개만 있고, 아고다에서는 찾지 못함.",
@@ -45,6 +45,7 @@
     "note": "1·3·6·7라운드 등록(실내 히노끼탕 객실 있음). 확인한 날짜(12/8, 1/13)는 예약 불가라 가격 없음"
    }
   ],
-  "platforms_checked": "2026-12-01"
+  "platforms_checked": "2026-12-01",
+  "image_source": "여기어때 숙소 페이지 대표 사진"
  }
 ]
