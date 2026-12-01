@@ -450,7 +450,7 @@ function card(i) {
       ${platformBlock(i)}
       ${availLine(i)}
       <div class="row">
-        ${i.item_no ? `<button class="no" data-no="${esc(i.item_no)}" title="클릭하면 복사">${esc(i.item_no)}</button>` : `<span class="tag warn">품번 없음</span>`}
+        ${i.item_no ? `<button class="no" data-no="${esc(i.item_no)}" title="클릭하면 복사">${esc(i.item_no)}</button>` : (i.platforms || []).length ? "<span></span>" : `<span class="tag warn">품번 없음</span>`}
         ${verifyTag(i)}
       </div>
       ${pick}
