@@ -111,6 +111,13 @@
   .adtag.none { background:#eee; color:var(--mute); font-weight:600; }
   .adtag.unk { background:#fff; color:var(--mute); border:1px dashed #ccc; font-weight:600; }
   .srcs { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; }
+  .now.range { font-size:15px; }
+  .plats { background:#f6f5f2; border-radius:8px; padding:6px 8px; display:grid; gap:4px; font-size:12px; }
+  .plats-h { color:var(--mute); font-size:11px; }
+  .plat { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 6px; }
+  .plat a, .plat span { font-weight:700; }
+  .plat b { font-weight:700; color:var(--ink); }
+  .plat small { flex-basis:100%; color:var(--mute); font-size:11px; overflow-wrap:anywhere; }
   .src { font-size:12px; padding:2px 8px; border-radius:20px; background:#f1efe9; color:var(--ink); }
   .src b { color:#ff6a00; font-weight:800; margin-left:2px; }
   .src.ad { background:#fff1e6; }
@@ -359,6 +366,8 @@ function colorImage(i, color) {
   return i.image_url.replace(/krgoods_\d+_/, `krgoods_${code[1]}_`);
 }
 function priceBlock(i, qty = 1) {
+  // 숙소처럼 날짜마다 값이 다른 경우: 한 값 대신 가격대(price_text)를 보여준다
+  if (!num(now(i)) && i.price_text) return `<div class="price"><div class="now range">${esc(i.price_text)}</div></div>`;
   // 세일 중인데 정가를 모르는 경우(기간한정가격 등): 세일가만 빨간색으로
   if (!onSale(i)) return `<div class="price"><div class="now${num(i.sale_price) ? " sale" : ""}">${won(num(now(i)) ? now(i) * qty : now(i))}</div></div>`;
   const o = orig(i) * qty, n = now(i) * qty, pct = Math.round((1 - now(i) / orig(i)) * 100);
@@ -366,6 +375,14 @@ function priceBlock(i, qty = 1) {
       <div class="was"><span>정가 <s>${won(o)}</s></span><span class="disc">${(o - n).toLocaleString("ko-KR")}원 할인 (${pct}%)</span></div>
       <div class="now sale">${won(n)}</div>
     </div>`;
+}
+/* 숙소 등: 어느 예약 플랫폼에서 파는지와 가격대 (platforms: [{name, url, price, note}]) */
+function platformBlock(i) {
+  const ps = (i.platforms || []).filter(p => p && p.name);
+  if (!ps.length) return "";
+  return `<div class="plats"><div class="plats-h">판매 플랫폼 ${ps.length}곳</div>${ps.map(p => `
+    <div class="plat">${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.name)}</a>` : `<span>${esc(p.name)}</span>`}
+      <b>${p.price ? esc(p.price) : "가격 미표시"}</b>${p.note ? `<small>${esc(p.note)}</small>` : ""}</div>`).join("")}</div>`;
 }
 function metaLine(i) {
   if (!i.sale_label && !i.price_checked) return "";
@@ -430,6 +447,7 @@ function card(i) {
       ${sourceChips(i)}
       ${priceBlock(i)}
       ${metaLine(i)}
+      ${platformBlock(i)}
       ${availLine(i)}
       <div class="row">
         ${i.item_no ? `<button class="no" data-no="${esc(i.item_no)}" title="클릭하면 복사">${esc(i.item_no)}</button>` : `<span class="tag warn">품번 없음</span>`}
